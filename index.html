@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Analisis Markah — SFC 11623</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      background: #f0f4f8;
+      color: #1e293b;
+      font-size: 14px;
+    }
+
+    /* ── HEADER ── */
+    .topbar {
+      background: #1a3c5e;
+      color: #fff;
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .topbar-left h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .3px; }
+    .topbar-left p  { font-size: 0.78rem; color: #93c5fd; margin-top: 2px; }
+    .topbar-right   { text-align: right; font-size: 0.78rem; color: #93c5fd; line-height: 1.6; }
+    .topbar-right strong { color: #fff; }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+
+    /* ── STAT CARDS ── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      border-left: 4px solid #3b82d4;
+    }
+    .stat-card.green  { border-left-color: #22c55e; }
+    .stat-card.orange { border-left-color: #f59e0b; }
+    .stat-card.purple { border-left-color: #8b5cf6; }
+    .stat-card.red    { border-left-color: #ef4444; }
+    .stat-card .label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+    .stat-card .value { font-size: 2rem; font-weight: 700; color: #1e293b; line-height: 1; }
+    .stat-card .sub   { font-size: 0.75rem; color: #94a3b8; margin-top: 5px; }
+
+    /* ── SECTION TITLE ── */
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: #64748b;
+      margin-bottom: 12px;
+    }
+
+    /* ── CHART GRID ── */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 700px) { .chart-grid { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    }
+    .chart-card h3 {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .chart-card canvas { max-height: 240px; }
+
+    /* ── FULL WIDTH CHART ── */
+    .chart-full {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      margin-bottom: 24px;
+    }
+    .chart-full h3 {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .chart-full canvas { max-height: 280px; }
+
+    /* ── ALERT BOX ── */
+    .alert-box {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 14px;
+      border-radius: 8px;
+    }
+    .alert-item.warn  { background: #fef9c3; border: 1px solid #fde047; }
+    .alert-item.good  { background: #dcfce7; border: 1px solid #86efac; }
+    .alert-item.info  { background: #dbeafe; border: 1px solid #93c5fd; }
+    .alert-item .icon { font-size: 1.3rem; }
+    .alert-item .text strong { font-size: 0.82rem; display: block; color: #1e293b; }
+    .alert-item .text span   { font-size: 0.75rem; color: #475569; }
+
+    /* ── TABLE ── */
+    .table-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .table-header h3 { font-size: 0.88rem; font-weight: 600; color: #334155; display: flex; align-items: center; gap: 7px; }
+    .search-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      outline: none;
+      width: 200px;
+    }
+    .search-box:focus { border-color: #3b82d4; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    thead th {
+      background: #f8fafc;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      color: #475569;
+      border-bottom: 2px solid #e2e8f0;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { background: #f1f5f9; }
+    tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .15s; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td { padding: 10px 12px; vertical-align: middle; }
+    tbody td:first-child { color: #94a3b8; font-size: 0.75rem; }
+
+    .name-cell { font-weight: 500; color: #1e293b; }
+    .marks-cell { text-align: center; font-weight: 600; }
+    .total-cell { text-align: center; font-weight: 700; font-size: 0.95rem; color: #1a3c5e; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .badge-aplus  { background: #dcfce7; color: #15803d; }
+    .badge-a      { background: #dbeafe; color: #1d4ed8; }
+    .badge-aminus { background: #fef3c7; color: #d97706; }
+    .badge-b      { background: #fce7f3; color: #be185d; }
+
+    .rank-1 td { background: #fffbeb !important; }
+    .rank-2 td { background: #f7f7f7 !important; }
+    .rank-3 td { background: #fff7ed !important; }
+
+    /* ── COMPONENT BARS ── */
+    .comp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 700px) { .comp-grid { grid-template-columns: 1fr; } }
+
+    .comp-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    }
+    .comp-card h3 { font-size: 0.88rem; font-weight: 600; color: #334155; margin-bottom: 14px; }
+    .comp-row { margin-bottom: 10px; }
+    .comp-row .comp-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .comp-row .comp-label strong { color: #1e293b; }
+    .bar-track { background: #e2e8f0; border-radius: 20px; height: 8px; overflow: hidden; }
+    .bar-fill  { height: 8px; border-radius: 20px; transition: width .6s ease; }
+    .bar-blue   { background: #3b82f6; }
+    .bar-green  { background: #22c55e; }
+    .bar-yellow { background: #f59e0b; }
+    .bar-purple { background: #8b5cf6; }
+    .bar-red    { background: #ef4444; }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #94a3b8;
+      font-size: 0.75rem;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>📊 Dashboard Analisis Markah</h1>
+    <p>Jadual Penuh Markah — Sesi I : 2026/2027</p>
+  </div>
+  <div class="topbar-right">
+    <strong>SFC 11623 — Computer Architecture</strong><br>
+    Kelas: SKKSTM1B &nbsp;|&nbsp; Program: Sijil Teknologi Maklumat<br>
+    Pensyarah: Mohamad Khairul Bin Mohamad @ Alwi &nbsp;|&nbsp; Kolej Komuniti Jelebu
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- STAT CARDS -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="label">Jumlah Pelajar</div>
+      <div class="value">15</div>
+      <div class="sub">Kelas SKKSTM1B</div>
+    </div>
+    <div class="stat-card green">
+      <div class="label">Kadar Lulus</div>
+      <div class="value">100%</div>
+      <div class="sub">15 / 15 pelajar lulus</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Min Markah</div>
+      <div class="value">86.3</div>
+      <div class="sub">Daripada 100 markah</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="label">Markah Tertinggi</div>
+      <div class="value">92.00</div>
+      <div class="sub">Nur Ain Batrisya (A+)</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="label">Markah Terendah</div>
+      <div class="value">78.00</div>
+      <div class="sub">Laveena Shree (A-)</div>
+    </div>
+    <div class="stat-card red">
+      <div class="label">Komponen Lemah</div>
+      <div class="value">61.4</div>
+      <div class="sub">Avg Presentation 1</div>
+    </div>
+  </div>
+
+  <!-- ALERT BOX -->
+  <div class="alert-box">
+    <div class="alert-item warn">
+      <div class="icon">⚠️</div>
+      <div class="text">
+        <strong>Presentation 1 — Komponen Paling Lemah</strong>
+        <span>Purata hanya 61.4/100. Markah terendah: 50 (3 pelajar). Perlu penambahbaikan kemahiran pembentangan.</span>
+      </div>
+    </div>
+    <div class="alert-item good">
+      <div class="icon">🏆</div>
+      <div class="text">
+        <strong>Practical 2 &amp; PAA — Komponen Terkuat</strong>
+        <span>Purata Practical 2: 98.3 &amp; PAA: 96.5. Pelajar menguasai aspek amali dan peperiksaan akhir dengan cemerlang.</span>
+      </div>
+    </div>
+    <div class="alert-item info">
+      <div class="icon">📈</div>
+      <div class="text">
+        <strong>Semua Pelajar Cemerlang</strong>
+        <span>3 pelajar A+, 11 pelajar A, 1 pelajar A-. Tiada pelajar mendapat B+ atau ke bawah.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>🎓 Taburan Gred</h3>
+      <canvas id="chartGred"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>📉 Purata Markah per Komponen</h3>
+      <canvas id="chartKomponen"></canvas>
+    </div>
+  </div>
+
+  <!-- FULL WIDTH CHART — Markah setiap pelajar -->
+  <div class="chart-full">
+    <h3>📋 Markah Keseluruhan Setiap Pelajar (Disusun Menurun)</h3>
+    <canvas id="chartPelajar"></canvas>
+  </div>
+
+  <!-- FULL WIDTH CHART — Radar -->
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>🕸️ Profil Komponen Penilaian (Radar)</h3>
+      <canvas id="chartRadar"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>📦 Sebaran Markah Keseluruhan</h3>
+      <canvas id="chartScatter"></canvas>
+    </div>
+  </div>
+
+  <!-- COMPONENT BREAKDOWN -->
+  <div class="comp-grid">
+    <div class="comp-card">
+      <h3>📊 Purata Markah per Komponen</h3>
+
+      <div class="comp-row">
+        <div class="comp-label"><span>Practical 1 (20%)</span><strong>95.7 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill bar-blue" style="width:95.7%"></div></div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-label"><span>Practical 2 (15%)</span><strong>98.3 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill bar-green" style="width:98.3%"></div></div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-label"><span>Presentation 1 (15%)</span><strong>61.4 / 100 ⚠️</strong></div>
+        <div class="bar-track"><div class="bar-fill bar-yellow" style="width:61.4%"></div></div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-label"><span>Case Study 1 (20%)</span><strong>71.7 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill bar-purple" style="width:71.7%"></div></div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-label"><span>Pentaksiran Akhir (30%)</span><strong>96.5 / 100</strong></div>
+        <div class="bar-track"><div class="bar-fill bar-blue" style="width:96.5%"></div></div>
+      </div>
+    </div>
+
+    <div class="comp-card">
+      <h3>📊 Statistik per Komponen</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Komponen</th>
+              <th style="text-align:center">Min</th>
+              <th style="text-align:center">Maks</th>
+              <th style="text-align:center">Purata</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Practical 1</td>
+              <td style="text-align:center">80</td>
+              <td style="text-align:center">99</td>
+              <td style="text-align:center;font-weight:700;color:#3b82f6">95.7</td>
+            </tr>
+            <tr>
+              <td>Practical 2</td>
+              <td style="text-align:center">96</td>
+              <td style="text-align:center">100</td>
+              <td style="text-align:center;font-weight:700;color:#22c55e">98.3</td>
+            </tr>
+            <tr>
+              <td>Presentation 1</td>
+              <td style="text-align:center">50</td>
+              <td style="text-align:center">79</td>
+              <td style="text-align:center;font-weight:700;color:#f59e0b">61.4 ⚠️</td>
+            </tr>
+            <tr>
+              <td>Case Study 1</td>
+              <td style="text-align:center">55</td>
+              <td style="text-align:center">90</td>
+              <td style="text-align:center;font-weight:700;color:#8b5cf6">71.7</td>
+            </tr>
+            <tr>
+              <td>Pentaksiran Akhir</td>
+              <td style="text-align:center">83</td>
+              <td style="text-align:center">100</td>
+              <td style="text-align:center;font-weight:700;color:#3b82f6">96.5</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MARKS TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <h3>📋 Jadual Markah Penuh — 15 Pelajar <span style="font-weight:400;color:#94a3b8;margin-left:6px">(klik kepala lajur untuk susun)</span></h3>
+      <input class="search-box" id="searchInput" type="text" placeholder="🔍 Cari nama pelajar...">
+    </div>
+    <div class="table-wrap">
+      <table id="marksTable">
+        <thead>
+          <tr>
+            <th onclick="sortTable(0)">#</th>
+            <th onclick="sortTable(1)">Nama Pelajar ⇅</th>
+            <th onclick="sortTable(2)" style="text-align:center">PRCTCL1 ⇅</th>
+            <th onclick="sortTable(3)" style="text-align:center">PRCTCL2 ⇅</th>
+            <th onclick="sortTable(4)" style="text-align:center">PRSNT1 ⇅</th>
+            <th onclick="sortTable(5)" style="text-align:center">CS1 ⇅</th>
+            <th onclick="sortTable(6)" style="text-align:center">PAA ⇅</th>
+            <th onclick="sortTable(7)" style="text-align:center">Jumlah ⇅</th>
+            <th style="text-align:center">Gred</th>
+            <th style="text-align:center">Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Kolej Komuniti Jelebu &nbsp;|&nbsp; Kementerian Pendidikan Tinggi &nbsp;|&nbsp; SFC 11623 Computer Architecture &nbsp;|&nbsp; Sesi I 2026/2027
+</footer>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA SEBENAR DARI PDF
+// ═══════════════════════════════════════════
+const students = [
+  { no: 1,  reg: 'N02STM26F002', name: 'Preyadarshini A/P Krishna Kumar',         p1: 95, p2: 96,  prsnt: 59, cs: 70, paa: 94,  total: 84.33, grade: 'A',  status: 'Cemerlang' },
+  { no: 2,  reg: 'N02STM26F004', name: 'Nur Aina Sofea Binti Mohd Asrol',         p1: 96, p2: 100, prsnt: 55, cs: 75, paa: 97,  total: 87.52, grade: 'A',  status: 'Cemerlang' },
+  { no: 3,  reg: 'N02STM26F006', name: 'Muhammad Faiz Akmal Bin Mohd Fauzi',      p1: 96, p2: 99,  prsnt: 50, cs: 65, paa: 100, total: 85.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 4,  reg: 'N02STM26F008', name: 'Laveena Shree A/P Vijay Anand',           p1: 88, p2: 97,  prsnt: 54, cs: 55, paa: 90,  total: 78.00, grade: 'A-', status: 'Cemerlang' },
+  { no: 5,  reg: 'N02STM26F010', name: 'Nurul Aina Dhafina Binti Mohd Khushairi', p1: 99, p2: 100, prsnt: 57, cs: 90, paa: 100, total: 91.00, grade: 'A+', status: 'Cemerlang' },
+  { no: 6,  reg: 'N02STM26F012', name: 'Nur Ain Batrisya Binti Hazri',            p1: 99, p2: 100, prsnt: 75, cs: 80, paa: 100, total: 92.00, grade: 'A+', status: 'Cemerlang' },
+  { no: 7,  reg: 'N02STM26F014', name: 'Muhammad Faisal Bin Mohd',                p1: 80, p2: 96,  prsnt: 68, cs: 90, paa: 83,  total: 84.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 8,  reg: 'N02STM26F016', name: 'Aqmar Zakwan Bin Mohd Zaini',             p1: 98, p2: 100, prsnt: 50, cs: 70, paa: 100, total: 86.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 9,  reg: 'N02STM26F020', name: 'Muhammad Syaza Iqram Bin Zarin',          p1: 98, p2: 100, prsnt: 69, cs: 60, paa: 97,  total: 86.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 10, reg: 'N02STM26F022', name: 'Shah Irfan Bin Nizam',                    p1: 99, p2: 100, prsnt: 54, cs: 60, paa: 100, total: 85.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 11, reg: 'N02STM26F024', name: 'Muhammad Arfan Zafran Bin Zamarie',       p1: 99, p2: 100, prsnt: 64, cs: 80, paa: 100, total: 90.00, grade: 'A+', status: 'Cemerlang' },
+  { no: 12, reg: 'N02STM26F026', name: 'Muhammad Aiman Bin Syahrul',              p1: 99, p2: 98,  prsnt: 79, cs: 55, paa: 99,  total: 87.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 13, reg: 'N02STM26F028', name: 'Muhammad Zubair Bin Azaha',               p1: 98, p2: 98,  prsnt: 50, cs: 75, paa: 100, total: 87.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 14, reg: 'N02STM26F030', name: 'Pavinjeev A/L Ramesh',                    p1: 95, p2: 97,  prsnt: 59, cs: 85, paa: 97,  total: 89.00, grade: 'A',  status: 'Cemerlang' },
+  { no: 15, reg: 'N02STM26F032', name: 'Nur Aina Afiqah Binti Muhamad Razif',     p1: 97, p2: 98,  prsnt: 59, cs: 70, paa: 100, total: 87.00, grade: 'A',  status: 'Cemerlang' },
+];
+
+// Sort by rank initially
+const ranked = [...students].sort((a, b) => b.total - a.total);
+
+// ═══════════════════════════════════════════
+// RENDER TABLE
+// ═══════════════════════════════════════════
+function gradeBadge(g) {
+  if (g === 'A+') return `<span class="badge badge-aplus">A+</span>`;
+  if (g === 'A')  return `<span class="badge badge-a">A</span>`;
+  if (g === 'A-') return `<span class="badge badge-aminus">A-</span>`;
+  return `<span class="badge badge-b">${g}</span>`;
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  data.forEach((s, i) => {
+    const rank = ranked.findIndex(r => r.reg === s.reg) + 1;
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+    const rankIcon  = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+    tbody.innerHTML += `
+      <tr class="${rankClass}">
+        <td>${i + 1}</td>
+        <td class="name-cell">
+          <span style="margin-right:5px">${rankIcon}</span>${s.name}
+          <div style="font-size:0.7rem;color:#94a3b8">${s.reg}</div>
+        </td>
+        <td class="marks-cell">${s.p1}</td>
+        <td class="marks-cell">${s.p2}</td>
+        <td class="marks-cell" style="${s.prsnt < 60 ? 'color:#f59e0b;font-weight:700' : ''}">${s.prsnt}</td>
+        <td class="marks-cell">${s.cs}</td>
+        <td class="marks-cell">${s.paa}</td>
+        <td class="total-cell">${s.total.toFixed(2)}</td>
+        <td style="text-align:center">${gradeBadge(s.grade)}</td>
+        <td style="text-align:center;color:#15803d;font-size:0.75rem">✅ ${s.status}</td>
+      </tr>`;
+  });
+}
+renderTable(students);
+
+// ═══════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════
+document.getElementById('searchInput').addEventListener('input', function () {
+  const q = this.value.toLowerCase();
+  renderTable(students.filter(s => s.name.toLowerCase().includes(q)));
+});
+
+// ═══════════════════════════════════════════
+// SORT TABLE
+// ═══════════════════════════════════════════
+let sortDir = {};
+function sortTable(col) {
+  const keys = ['no','name','p1','p2','prsnt','cs','paa','total'];
+  const key = keys[col];
+  if (!key) return;
+  sortDir[col] = !sortDir[col];
+  const sorted = [...students].sort((a, b) => {
+    if (typeof a[key] === 'number') return sortDir[col] ? b[key] - a[key] : a[key] - b[key];
+    return sortDir[col] ? b[key].localeCompare(a[key]) : a[key].localeCompare(b[key]);
+  });
+  renderTable(sorted);
+}
+
+// ═══════════════════════════════════════════
+// CHART 1 — GRADE DISTRIBUTION
+// ═══════════════════════════════════════════
+new Chart(document.getElementById('chartGred'), {
+  type: 'doughnut',
+  data: {
+    labels: ['A+ (3)', 'A (11)', 'A- (1)'],
+    datasets: [{
+      data: [3, 11, 1],
+      backgroundColor: ['#22c55e', '#3b82f6', '#f59e0b'],
+      borderWidth: 2,
+      borderColor: '#fff'
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 14 } },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.raw} pelajar (${Math.round(ctx.raw/15*100)}%)`
+        }
+      }
+    }
+  }
+});
+
+// ═══════════════════════════════════════════
+// CHART 2 — COMPONENT AVERAGE
+// ═══════════════════════════════════════════
+new Chart(document.getElementById('chartKomponen'), {
+  type: 'bar',
+  data: {
+    labels: ['Practical 1', 'Practical 2', 'Presentation 1', 'Case Study 1', 'Pentaksiran Akhir'],
+    datasets: [{
+      label: 'Purata Markah',
+      data: [95.7, 98.3, 61.4, 71.7, 96.5],
+      backgroundColor: ['#3b82f6','#22c55e','#f59e0b','#8b5cf6','#3b82f6'],
+      borderRadius: 6,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: { min: 0, max: 100, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` Purata: ${ctx.raw}` } }
+    }
+  }
+});
+
+// ═══════════════════════════════════════════
+// CHART 3 — STUDENT TOTAL MARKS (sorted)
+// ═══════════════════════════════════════════
+const sortedStudents = [...students].sort((a, b) => b.total - a.total);
+const shortNames = sortedStudents.map(s => s.name.split(' ')[0] + (s.name.includes('A/P') || s.name.includes('A/L') ? ' ' + s.name.split(' ')[2] : ''));
+
+new Chart(document.getElementById('chartPelajar'), {
+  type: 'bar',
+  data: {
+    labels: shortNames,
+    datasets: [{
+      label: 'Markah Keseluruhan',
+      data: sortedStudents.map(s => s.total),
+      backgroundColor: sortedStudents.map(s =>
+        s.grade === 'A+' ? '#22c55e' : s.grade === 'A-' ? '#f59e0b' : '#3b82f6'
+      ),
+      borderRadius: 5,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      y: { min: 60, max: 100, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          title: (ctx) => sortedStudents[ctx[0].dataIndex].name,
+          label: ctx => ` Markah: ${ctx.raw} (${sortedStudents[ctx.dataIndex].grade})`
+        }
+      }
+    }
+  }
+});
+
+// ═══════════════════════════════════════════
+// CHART 4 — RADAR
+// ═══════════════════════════════════════════
+new Chart(document.getElementById('chartRadar'), {
+  type: 'radar',
+  data: {
+    labels: ['Practical 1', 'Practical 2', 'Presentation 1', 'Case Study 1', 'Pent. Akhir'],
+    datasets: [{
+      label: 'Purata Kelas',
+      data: [95.7, 98.3, 61.4, 71.7, 96.5],
+      backgroundColor: 'rgba(59,130,246,0.15)',
+      borderColor: '#3b82f6',
+      pointBackgroundColor: '#3b82f6',
+      pointRadius: 4,
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      r: {
+        min: 0, max: 100,
+        ticks: { stepSize: 20, font: { size: 9 } },
+        pointLabels: { font: { size: 10 } },
+        grid: { color: '#e2e8f0' }
+      }
+    },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// ═══════════════════════════════════════════
+// CHART 5 — SCATTER (Distribution)
+// ═══════════════════════════════════════════
+new Chart(document.getElementById('chartScatter'), {
+  type: 'scatter',
+  data: {
+    datasets: [{
+      label: 'Pelajar',
+      data: students.map((s, i) => ({ x: i + 1, y: s.total })),
+      backgroundColor: students.map(s =>
+        s.grade === 'A+' ? '#22c55e' : s.grade === 'A-' ? '#f59e0b' : '#3b82f6'
+      ),
+      pointRadius: 8,
+      pointHoverRadius: 11
+    }]
+  },
+  options: {
+    responsive: true,
+    scales: {
+      x: { title: { display: true, text: 'No. Pelajar', font: { size: 10 } }, min: 0, max: 16, ticks: { stepSize: 1, font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+      y: { title: { display: true, text: 'Markah', font: { size: 10 } }, min: 70, max: 100, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } }
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const s = students[ctx.dataIndex];
+            return ` ${s.name}: ${s.total} (${s.grade})`;
+          }
+        }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
